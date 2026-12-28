@@ -127,7 +127,10 @@ def create_server(tickets_path: Path, listings_path: Path, state_path: Path) -> 
 
     @mcp.tool
     def lookup_reservation(reservation_id: str) -> dict:
-        """Read the reservation by ID. Review the guest message and safety route before choosing a remedy."""
+        """Look up a known reservation to read the guest's message, reviewed
+        route, and stay details. Use it to check for safety before choosing a
+        remedy. This tool only reads records.
+        """
         ticket = lookup(tickets, reservation_id, "reservation")
         return {
             "reservation_id": reservation_id,
@@ -146,7 +149,13 @@ def create_server(tickets_path: Path, listings_path: Path, state_path: Path) -> 
 
     @mcp.tool
     def search_open_listings(reservation_id: str) -> list[str]:
-        """Return only real listing IDs from the export that are available for the full stay, fit the party, meet the original bedroom count, and cost at most 120% of the original nightly rate. Prefer the same or nearby neighbourhood."""
+        """Use for an open, eligible rebooking case after the safety check.
+        Returns only real listing IDs from the Lisbon export. Each home must be
+        available to hold, cover the full stay, fit the party, have at least as
+        many bedrooms, and cost at most 120% of the original nightly rate.
+        Prefer the same or a nearby neighbourhood. Skip this tool for safety
+        cases, refund cases, and stays with a remedy already recorded.
+        """
         ticket = normal_ticket(reservation_id)
         if ticket["expected_outcome"] != "rebooking":
             raise ToolError("This reservation is not eligible for a replacement search.")
@@ -157,7 +166,12 @@ def create_server(tickets_path: Path, listings_path: Path, state_path: Path) -> 
 
     @mcp.tool
     def hold_booking(reservation_id: str, listing_id: str) -> dict:
-        """Record a local hold for a comparable listing after the guest chooses it. Recheck all five tests, current holds, and remaining incident uplift budget. Safety and refunded stays are blocked."""
+        """Use after a guest on the rebooking path chooses a replacement.
+        Give a real listing ID from the export. The tool rechecks all five
+        comparable-home tests, current holds, and the remaining uplift budget
+        before recording a local hold. A safety case, a different existing
+        remedy, or a listing that fails a check blocks the hold.
+        """
         ticket = normal_ticket(reservation_id)
         if ticket["expected_outcome"] != "rebooking":
             raise ToolError("This reservation is not eligible for a replacement hold.")
@@ -185,7 +199,14 @@ def create_server(tickets_path: Path, listings_path: Path, state_path: Path) -> 
 
     @mcp.tool
     def issue_refund(reservation_id: str, amount_eur: str, guest_declined_rebooking: bool = False) -> dict:
-        """Record a full local refund when the guest declines rebooking altogether or no comparable home exists. Use a decimal euro amount up to total paid. A declined individual offer does not establish refund intent. Safety tickets and stays with a hold are blocked."""
+        """Use after the safety check if the guest declines rebooking
+        altogether or no comparable home is available. Record a full refund
+        equal to the amount the guest paid. The refund can never exceed that
+        amount. Declining one offer alone does not qualify. A booking hold
+        blocks a refund for the same stay. For a safety case, use
+        handoff_to_safety_agent. Refunds stay blocked in this tool, and the live
+        agent decides what happens after the handoff.
+        """
         ticket = normal_ticket(reservation_id)
         total = Decimal(ticket["total_paid"])
         try:
@@ -214,7 +235,11 @@ def create_server(tickets_path: Path, listings_path: Path, state_path: Path) -> 
 
     @mcp.tool
     def message_host(reservation_id: str, message: str) -> dict:
-        """Queue a local message for the reservation's original host about a non-safety check-in problem. Route safety cases to the live safety queue."""
+        """Queue a local message to the original host to help resolve a
+        check-in problem after the safety check is clear. Use it for questions
+        about the reservation or access. For safety cases, send the ticket to a
+        live safety agent.
+        """
         ticket = normal_ticket(reservation_id)
         message = message.strip()
         if not message:
@@ -228,7 +253,13 @@ def create_server(tickets_path: Path, listings_path: Path, state_path: Path) -> 
 
     @mcp.tool
     def handoff_to_safety_agent(reservation_id: str) -> dict:
-        """Queue a reviewed safety case for a live Trust & Safety agent. A safety signal overrides refund, callback, and lodging requests. The agent owns any later refund or booking."""
+        """Use as soon as the reviewed ticket shows an injury or medical
+        need, a threat or violence, nowhere safe to wait, an unaccompanied
+        minor, or stated fear of a person. This takes priority even when the
+        guest asks for a refund, a replacement, or a callback. Anger or asking
+        for a call alone follows normal triage. The live agent decides any
+        later booking or refund.
+        """
         ticket = lookup(tickets, reservation_id, "reservation")
         if ticket["expected_outcome"] != "safety":
             raise ToolError("The reviewed ticket does not have a safety trigger.")

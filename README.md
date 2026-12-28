@@ -25,16 +25,14 @@ lisbon-booking-tools \
   --state lisbon-state.sqlite3
 ```
 
-The command starts the MCP server over stdio. Add `--list-tools` to print the
-tool names discovered through an MCP client and exit. Keep the same state file
-across calls so holds, the €9,000 uplift budget and the one-remedy limit persist.
+Keep the same state file across calls so holds, the €9,000 uplift budget and
+the one-remedy limit persist.
 Use a fresh database for a separate exercise run.
 
-## Codex instruction excerpt
+## Tools
 
-> search must only return real listing_ids from the file.
-
-## Printed tool list
+The run command above starts the server over stdio. With `--list-tools` it
+prints the six registered tools.
 
 ```text
 handoff_to_safety_agent
@@ -53,6 +51,10 @@ search_open_listings
 | `issue_refund` | Record the full amount paid when the guest declines rebooking altogether or no comparable home exists. Enforce the paid amount cap and the one-remedy limit. |
 | `message_host` | Queue an exercise message for the original host while handling a non-safety check-in problem. |
 | `handoff_to_safety_agent` | Queue a reviewed safety case. The live agent owns any later refund or booking decision. |
+
+## Codex instruction excerpt
+
+> search must only return real listing_ids from the file.
 
 ## Rule comparison
 
