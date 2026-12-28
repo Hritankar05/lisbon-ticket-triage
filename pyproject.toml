@@ -8,7 +8,10 @@ version = "0.1.0"
 description = "A Python project for triaging Lisbon check-in support tickets."
 readme = "README.md"
 requires-python = ">=3.10"
-dependencies = []
+dependencies = ["fastmcp>=2.14,<3"]
+
+[project.scripts]
+lisbon-booking-tools = "lisbon_ticket_triage.server:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
